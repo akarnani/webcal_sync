@@ -128,10 +128,10 @@ The application expects these files in the working directory:
 - **ci.yml**: Lint (golangci-lint v2.15) and tests on every push and PR; on pushes to `main` also builds and pushes the Docker image tagged `main` and `latest`
 - **auto-release.yml**: After a dependency PR merges, releases the next patch version automatically if every commit since the last `vX.Y.Z` tag is a dependency update (`Auto-Release: patch` trailer, or Dependabot/Renovate), CI/docs-only, or a merge; otherwise opens a `release-needed` issue
 - **release.yml**: Manual release (Actions → Release → Run workflow, pick patch/minor/major)
-- **publish.yml**: Publishes a `vX.Y.Z` tag: Docker Hub image (`X.Y.Z`, `X.Y`, `latest`, linux/amd64+arm64), release binaries for linux/darwin amd64/arm64, and the Helm chart on gh-pages
+- **publish.yml**: Publishes a `vX.Y.Z` tag (or, run from `main` with a `tag` input, an existing tag): Docker Hub image (`X.Y.Z`, `X.Y`, `latest`, linux/amd64+arm64), release binaries for linux/darwin amd64/arm64, and the Helm chart on gh-pages
   - Requires `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets
 
-The release flow is shared with akarnani's other hobby repos; see `.github/RELEASING.md`. Releases set the chart `version`/`appVersion` themselves, so dependency PRs must not bump `helm/webcal-sync/Chart.yaml`. A commit that only updates dependencies should end with an `Auto-Release: patch` trailer so it releases automatically.
+Auto Release and Release call the shared actions in [akarnani/release-actions](https://github.com/akarnani/release-actions) (pinned by SHA); see `.github/RELEASING.md`. Releases set the chart `version`/`appVersion` themselves, so dependency PRs must not bump `helm/webcal-sync/Chart.yaml`. A commit that only updates dependencies should end with an `Auto-Release: patch` trailer so it releases automatically.
 
 ## Kubernetes Deployment
 
