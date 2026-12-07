@@ -1,0 +1,205 @@
+name: Publish
+
+# Builds and publishes release vX.Y.Z: the Docker Hub image, the release
+# binaries (attached to the GitHub Release) and the Helm chart (gh-pages).
+#
+# Triggers:
+#   - release published: a GitHub Release created by hand or by
+#     RELEASE_BOT_TOKEN
+#   - workflow_dispatch on the tag: sent by the Auto Release / Release
+#     workflows, whose GITHUB_TOKEN-made release doesn't fire the release event
+#   - workflow_dispatch from main with a tag input: (re)publish an existing
+#     tag by hand, e.g. one whose release workflows never ran
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to publish (vX.Y.Z); leave empty when running on the tag itself'
+        type: string
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  check-ref:
+    name: Check release tag
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+      tag: ${{ steps.ref.outputs.tag }}
+      version: ${{ steps.ref.outputs.version }}
+    steps:
+      - name: Check ref is a vX.Y.Z tag
+        id: ref
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          ref=${INPUT_TAG:+refs/tags/${INPUT_TAG#refs/tags/}}
+          ref=${ref:-$GITHUB_REF}
+          if [[ ! $ref =~ ^refs/tags/(v([0-9]+\.[0-9]+\.[0-9]+))$ ]]; then
+            echo "::error::Publish needs a vX.Y.Z tag, not ${ref}"; exit 1
+          fi
+          {
+            echo "ref=${ref}"
+            echo "tag=${BASH_REMATCH[1]}"
+            echo "version=${BASH_REMATCH[2]}"
+          } >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Run tests
+    runs-on: ubuntu-latest
+    needs: check-ref
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.check-ref.outputs.ref }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
+        with:
+          go-version: '1.27'
+      - run: go version
+      - run: go test -v ./...
+
+  docker:
+    name: Build and push image
+    runs-on: ubuntu-latest
+    needs: [check-ref, test]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.check-ref.outputs.ref }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6.2.0
+        with:
+          images: akarnani/webcal_sync
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.check-ref.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.check-ref.outputs.tag }}
+            type=raw,value=latest
+
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  binaries:
+    name: Release binaries
+    runs-on: ubuntu-latest
+    needs: [check-ref, test]
+    strategy:
+      matrix:
+        goos: ["linux", "darwin"]
+        goarch: ["amd64", "arm64"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.check-ref.outputs.ref }}
+      - uses: wangyoucao577/go-release-action@279495102627de7960cbc33434ab01a12bae144b  # v1.55
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          goos: ${{ matrix.goos }}
+          goarch: ${{ matrix.goarch }}
+          goversion: '1.27'
+          release_tag: ${{ needs.check-ref.outputs.tag }}
+          overwrite: true
+
+  helm:
+    name: Publish Helm chart
+    runs-on: ubuntu-latest
+    needs: [check-ref, docker]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.check-ref.outputs.ref }}
+
+      - name: Install Helm
+        uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310  # v5.0.1
+        with:
+          version: v4.3.1
+
+      - name: Package Helm chart
+        env:
+          VERSION: ${{ needs.check-ref.outputs.version }}
+        run: |
+          # The tag's version wins, so a release made by hand in the GitHub UI
+          # (without the Chart.yaml bump) still publishes the right chart.
+          mkdir -p .cr-release-packages
+          helm package helm/webcal-sync -d .cr-release-packages \
+            --version "$VERSION" --app-version "$VERSION"
+
+      - name: Checkout gh-pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      - name: Copy chart package to gh-pages
+        run: |
+          mkdir -p gh-pages/charts
+          cp .cr-release-packages/*.tgz gh-pages/charts/
+
+      - name: Update Helm repo index
+        run: |
+          cd gh-pages
+          helm repo index charts --url https://akarnani.github.io/webcal_sync/charts
+
+      - name: Commit and push to gh-pages
+        env:
+          VERSION: ${{ needs.check-ref.outputs.version }}
+        run: |
+          cd gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add charts/
+          git commit -m "Release Helm chart ${VERSION}" || exit 0
+          git push
+
+      - name: Close release-failed issue
+        uses: akarnani/release-actions/issue@69d3c11dc8a851413072e52348d1b921e5a04b0b  # main
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          command: close
+          body: "Resolved: ${{ needs.check-ref.outputs.tag }} published by [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."
+
+  release-failed:
+    name: Report failed release
+    runs-on: ubuntu-latest
+    needs: [check-ref, test, docker, binaries, helm]
+    if: failure() && needs.check-ref.result == 'success'
+    steps:
+      - name: Open release-failed issue
+        uses: akarnani/release-actions/issue@69d3c11dc8a851413072e52348d1b921e5a04b0b  # main
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          command: open
+          title: Release ${{ needs.check-ref.outputs.tag }} failed to publish
+          body: |
+            Publishing `${{ needs.check-ref.outputs.tag }}` failed in [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}), so its image, binaries and/or Helm chart may be missing.
+
+            Check the run log and re-run the failed jobs, or run this Publish workflow again with the tag. This issue closes itself after the next successful release.

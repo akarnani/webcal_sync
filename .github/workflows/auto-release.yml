@@ -1,0 +1,43 @@
+name: Auto Release
+
+# Releases the next patch version when a dependency update merges and nothing
+# else is waiting to be released; otherwise opens a release-needed issue.
+# Logic and rules: https://github.com/akarnani/release-actions
+# Repo settings: .github/release.env
+#
+# Triggers:
+#   - push to main: a dependency PR merged by a human (or by RELEASE_BOT_TOKEN)
+#   - workflow_dispatch: sent by a CI auto-merge job after it merges a
+#     Dependabot PR with GITHUB_TOKEN (those merges don't fire push events),
+#     or run by hand.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only report what would happen'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Evaluate and release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: akarnani/release-actions/auto-release@69d3c11dc8a851413072e52348d1b921e5a04b0b  # main
+        with:
+          token: ${{ secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          has-bot-token: ${{ secrets.RELEASE_BOT_TOKEN != '' }}
+          push-before: ${{ github.event_name == 'push' && github.event.before || '' }}
+          dry-run: ${{ inputs.dry_run == true }}
