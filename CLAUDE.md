@@ -125,14 +125,13 @@ The application expects these files in the working directory:
 
 ### GitHub Actions
 
-- **build.yml**: Builds the Go binary on every push
-- **lint.yml**: Runs golangci-lint on pushes to main and PRs
-- **release.yml**: Creates release binaries for linux/darwin with amd64/arm64 architectures
-- **docker.yml**: Builds and pushes multi-arch Docker images
-  - Triggers on push to main (tags as `main` and `latest`)
-  - Triggers on release creation (tags with version number, e.g., `v1.0.0`)
-  - Builds for linux/amd64 and linux/arm64
+- **ci.yml**: Lint (golangci-lint v2.15) and tests on every push and PR; on pushes to `main` also builds and pushes the Docker image tagged `main` and `latest`
+- **auto-release.yml**: After a dependency PR merges, releases the next patch version automatically if every commit since the last `vX.Y.Z` tag is a dependency update (`Auto-Release: patch` trailer, or Dependabot/Renovate), CI/docs-only, or a merge; otherwise opens a `release-needed` issue
+- **release.yml**: Manual release (Actions → Release → Run workflow, pick patch/minor/major)
+- **publish.yml**: Publishes a `vX.Y.Z` tag: Docker Hub image (`X.Y.Z`, `X.Y`, `latest`, linux/amd64+arm64), release binaries for linux/darwin amd64/arm64, and the Helm chart on gh-pages
   - Requires `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets
+
+The release flow is shared with akarnani's other hobby repos; see `.github/RELEASING.md`. Releases set the chart `version`/`appVersion` themselves, so dependency PRs must not bump `helm/webcal-sync/Chart.yaml`. A commit that only updates dependencies should end with an `Auto-Release: patch` trailer so it releases automatically.
 
 ## Kubernetes Deployment
 
