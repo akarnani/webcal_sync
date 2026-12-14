@@ -2,8 +2,25 @@ apiVersion: v1
 entries:
   webcal-sync:
   - apiVersion: v2
+    appVersion: 0.7.7
+    created: "2026-12-14T17:46:47.072171877Z"
+    description: A Helm chart for webcal_sync - syncs iCal feeds to Google Calendar
+    digest: 1a95d5981f54690d7d5b8a4af7187f4fc19a897d072b7496dff3bc4635b0331c
+    keywords:
+    - calendar
+    - ical
+    - google-calendar
+    - sync
+    maintainers:
+    - name: Andrew Karnani
+    name: webcal-sync
+    type: application
+    urls:
+    - https://akarnani.github.io/webcal_sync/charts/webcal-sync-0.7.7.tgz
+    version: 0.7.7
+  - apiVersion: v2
     appVersion: 0.7.6
-    created: "2026-12-07T20:11:56.301521654Z"
+    created: "2026-12-14T17:46:47.07176608Z"
     description: A Helm chart for webcal_sync - syncs iCal feeds to Google Calendar
     digest: ba39f4e724ed32fa09926a89c0d2b951921c8501bde523917bbd130cca8211c5
     keywords:
@@ -20,7 +37,7 @@ entries:
     version: 0.7.6
   - apiVersion: v2
     appVersion: 0.7.5
-    created: "2026-12-07T20:11:56.300915046Z"
+    created: "2026-12-14T17:46:47.071308476Z"
     description: A Helm chart for webcal_sync - syncs iCal feeds to Google Calendar
     digest: 4be48f57495d50eef0bb449a725277b31f5e2813d1ed53bc0047e773adda395e
     keywords:
@@ -37,7 +54,7 @@ entries:
     version: 0.7.5
   - apiVersion: v2
     appVersion: 0.7.4
-    created: "2026-12-07T20:11:56.300501548Z"
+    created: "2026-12-14T17:46:47.070908429Z"
     description: A Helm chart for webcal_sync - syncs iCal feeds to Google Calendar
     digest: a0ad882ed3ebb27714b4c553b5e606639fa1d45ea1f412f4d8d29a807b59610f
     keywords:
@@ -54,7 +71,7 @@ entries:
     version: 0.7.4
   - apiVersion: v2
     appVersion: 0.7.3
-    created: "2026-12-07T20:11:56.300080823Z"
+    created: "2026-12-14T17:46:47.0704212Z"
     description: A Helm chart for webcal_sync - syncs iCal feeds to Google Calendar
     digest: 170433726788c1083cc3ab9aa47ec2248ae74b4b06f1247a484d267fd0b0b4b3
     keywords:
@@ -71,7 +88,7 @@ entries:
     version: 0.7.3
   - apiVersion: v2
     appVersion: 0.7.2
-    created: "2026-12-07T20:11:56.299623069Z"
+    created: "2026-12-14T17:46:47.069988052Z"
     description: A Helm chart for webcal_sync - syncs iCal feeds to Google Calendar
     digest: 48a1a2af3f5c36ab817b01b8c59836401dc56e7c6f8b2f62bf6dfa241a570553
     keywords:
@@ -88,7 +105,7 @@ entries:
     version: 0.7.2
   - apiVersion: v2
     appVersion: 0.7.1
-    created: "2026-12-07T20:11:56.299221596Z"
+    created: "2026-12-14T17:46:47.069530768Z"
     description: A Helm chart for webcal_sync - syncs iCal feeds to Google Calendar
     digest: 718a3b1d2bcc40913d4a1501e44e96e96f4967f8b95561f3b17e55d60e1c49e4
     keywords:
@@ -105,7 +122,7 @@ entries:
     version: 0.7.1
   - apiVersion: v2
     appVersion: 0.7.0
-    created: "2026-12-07T20:11:56.298765839Z"
+    created: "2026-12-14T17:46:47.06908679Z"
     description: A Helm chart for webcal_sync - syncs iCal feeds to Google Calendar
     digest: b5189980f0d2b924c4a2a1a73dfa29b5415d27e103b19bf868f61b07cf6fb691
     keywords:
@@ -122,7 +139,7 @@ entries:
     version: 0.7.0
   - apiVersion: v2
     appVersion: 0.6.0
-    created: "2026-12-07T20:11:56.298324237Z"
+    created: "2026-12-14T17:46:47.068652449Z"
     description: A Helm chart for webcal_sync - syncs iCal feeds to Google Calendar
     digest: a715d62812c90eb74b48e1f09246431c0c85745067114bc5e8c07d6cf5403f59
     keywords:
@@ -139,7 +156,7 @@ entries:
     version: 0.6.0
   - apiVersion: v2
     appVersion: 0.5.0
-    created: "2026-12-07T20:11:56.29781985Z"
+    created: "2026-12-14T17:46:47.068169729Z"
     description: A Helm chart for webcal_sync - syncs iCal feeds to Google Calendar
     digest: 8b0cf47be224d8c46401ede4ad7ef850e912dd8269e7d73ebd3bc19122fbb63c
     keywords:
@@ -156,7 +173,7 @@ entries:
     version: 0.2.0
   - apiVersion: v2
     appVersion: 0.5.0
-    created: "2026-12-07T20:11:56.297291663Z"
+    created: "2026-12-14T17:46:47.067680065Z"
     description: A Helm chart for webcal_sync - syncs iCal feeds to Google Calendar
     digest: f20d4a781bc0ffbe53212c079b8748f77a4fb655d2cefdafcf63a320182dd21e
     keywords:
@@ -171,4 +188,4 @@ entries:
     urls:
     - https://akarnani.github.io/webcal_sync/charts/webcal-sync-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-07T20:11:56.296527518Z"
+generated: "2026-12-14T17:46:47.066928502Z"
